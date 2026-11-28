@@ -61,13 +61,10 @@ gera_string_hexadecimal:
         cmp rax, 0
         jz .end_first_while 
 
-        push rax                       ; armazena valor original na pilha
-        shr rax, 4                     ; resultado = (int) valor / 16
-
-        pop rdx                        ; rdx armazena valor original
-        shl rax, 4                     ; 16 * resultado
-        sub rdx, rax                   ; rdx armazena resto da divisão
-
+        xor rdx, rdx                   ; zera rdx
+        mov rcx, 16                    ; divisor = 16
+        div rcx                        ; rax recebe o resultado
+                                       ; rdx recebe o resto 
         cmp rdx, 10
         jl .add_algarismo               ; if resto < 10
 
@@ -97,8 +94,6 @@ gera_string_hexadecimal:
         mov byte [rdi + r8], 0x0A      ; buffer[len-2] = LF
         inc r8 
         mov byte [rdi + r8], 0         ; buffer[len-1] = NUL
-        cmp rax, 0                     ; sse valor = 0
-        je .end_conversao               ; conversão está completa
 
     ; 4. ARRUMA A ORDEM DA STRING INSERIDA EM BUFFER
     .reordenar:
