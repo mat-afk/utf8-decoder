@@ -36,7 +36,6 @@ clean:
 test: $(TARGET)
 	./scripts/run-test.sh teste
 
-# Gera o arquivo-fonte unico de entrega: make entrega GRUPO=3  ->  tarefa3-Grupo3.asm
-GRUPO ?= X
+# Gera o arquivo-fonte unico de entrega: make entrega  ->  tarefa3-Grupo1.asm
 entrega: $(FLAT)
-	cp $(FLAT) tarefa3-Grupo$(GRUPO).asm
+	cp $(FLAT) tarefa3-Grupo1.asm

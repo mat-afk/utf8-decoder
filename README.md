@@ -52,7 +52,7 @@ As saídas esperadas dos testes 4 a 7 foram geradas por um programa Python indep
 ## Entrega
 
 ```sh
-make entrega GRUPO=3     # gera tarefa3-Grupo3.asm (fonte único, com todos os módulos)
+make entrega                    # gera tarefa3-Grupo1.asm (código-fonte único, com todos os módulos)
 ```
 
 ## Estrutura
