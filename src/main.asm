@@ -32,7 +32,7 @@ TAM_NOME        equ 256             ; tamanho dos buffers de nome de arquivo
 global _start
 
 section .data
-msg_entrada:    db "Digite o nome do arquivo de entrada: ", 0
+msg_entrada:    db "Digite o nome do arquivo de entrada (junto com o caminho relativo. Exemplo: tests/in/[nome do arquivo]): ", 0
 msg_saida:      db "Digite o nome do arquivo de saida: ", 0
 msg_erro_nome:  db "Erro: nome de arquivo invalido.", 10, 0
 msg_erro_abrir: db "Erro: nao foi possivel abrir o arquivo.", 10, 0
