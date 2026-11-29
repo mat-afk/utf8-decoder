@@ -41,7 +41,7 @@ for input in "$INPUT_DIR"/"$PREFIX"*.txt; do
     filename="$(basename "$input" .txt)"
 
     expected="$EXPECTED_DIR/${filename}_saida.txt"
-    output="$OUTPUT_DIR/${filename}.text"
+    output="$OUTPUT_DIR/${filename}.txt"
 
     if [[ ! -f "$expected" ]]; then
         echo "[SKIP] $filename: expected output not found."

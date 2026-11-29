@@ -10,7 +10,7 @@ TARGET = $(BUILD)/$(NAME)
 OBJECT = $(BUILD)/$(NAME).o
 FLAT = $(BUILD)/$(NAME).asm
 
-.PHONY: all clean run
+.PHONY: all clean run test entrega
 
 all: $(TARGET)
 
@@ -31,3 +31,12 @@ run: $(TARGET)
 
 clean:
 	rm -rf $(BUILD)
+
+# Roda todos os testes de tests/in contra tests/expected
+test: $(TARGET)
+	./scripts/run-test.sh teste
+
+# Gera o arquivo-fonte unico de entrega: make entrega GRUPO=3  ->  tarefa3-Grupo3.asm
+GRUPO ?= X
+entrega: $(FLAT)
+	cp $(FLAT) tarefa3-Grupo$(GRUPO).asm
