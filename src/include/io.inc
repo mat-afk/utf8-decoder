@@ -1,3 +1,6 @@
+%ifndef IO_INC
+%define IO_INC
+
 SYS_READ        equ 0
 SYS_WRITE       equ 1
 SYS_OPEN        equ 2
@@ -11,3 +14,5 @@ FILE_PERMISSIONS    equ 438
 STDIN           equ 0
 STDOUT          equ 1
 STDERR          equ 2
+
+%endif

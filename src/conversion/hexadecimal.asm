@@ -1,3 +1,6 @@
+%ifndef HEXADECIMAL_ASM
+%define HEXADECIMAL_ASM
+
 ; ----------------------------------------------------------------
 ; hexadecimal.asm
 ;
@@ -130,3 +133,5 @@ gera_string_hexadecimal:
         mov rsp, rbp
         pop rbp
         ret
+
+%endif

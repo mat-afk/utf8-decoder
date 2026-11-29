@@ -19,6 +19,9 @@
 %include "io/files.asm"
 %include "include/utf8.inc"
 
+%ifndef UTF8_ASM
+%define UTF8_ASM
+
 section .text
 
 ; ----------------------------------------------------------------
@@ -125,7 +128,7 @@ decodifica_utf8:
 
 ; Se n = 3, então sequência = 1110xxxx 10xxxxxx 10xxxxxx
 .three_bytes:
-    and eax, UTF8_3_X               ; Seleciona os bits x do EAX = primeiro_byte = 110xxxxx usando 0x0F = 00001111
+    and eax, UTF8_3_X               ; Seleciona os bits x do EAX = primeiro_byte = 1110xxxx usando 0x0F = 00001111
     mov [rbp - 8], rax              ; Põe RAX em code point parcial = [RBP - 8]
 
     mov qword [rbp - 16], 2         ; Faltam dois bytes de continuação 10xxxxxx 10xxxxxx
@@ -133,7 +136,7 @@ decodifica_utf8:
 
 ; Se n = 4, então sequência = 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx
 .four_bytes:
-    and eax, UTF8_4_X               ; Seleciona os bits x do EAX = primeiro_byte = 11110xxx usando 0xF8 = 11111000
+    and eax, UTF8_4_X               ; Seleciona os bits x do EAX = primeiro_byte = 11110xxx usando 0x07 = 00000111
     mov [rbp - 8], rax              ; Põe RAX em code point parcial = [RBP - 8]
 
     mov qword [rbp - 16], 3         ; Faltam três bytes de continuação 10xxxxxx 10xxxxxx 10xxxxxx
@@ -227,3 +230,5 @@ incorpora_continuacao:
     mov rsp, rbp                    ; Descarta variáveis locais
     pop rbp                         ; Recupera o RBP da função chamadora
     ret                             ; Retira o endereço de retorno da pilha e continua no chamador
+
+%endif
