@@ -65,13 +65,13 @@ for input in "$INPUT_DIR"/"$PREFIX"*.txt; do
 done
 
 echo
-echo "[*] Test Summary"
+echo "[*] Resumo dos testes"
 echo "Total:  $total"
 echo "Passed: $passed"
 echo "Failed: $failed"
 
 if (( total == 0 )); then
-    echo "No tests found for prefix '$PREFIX'."
+    echo "Nenhum teste encontrado para o prefixo '$PREFIX'."
     exit 1
 fi
 
