@@ -14,7 +14,7 @@ PREFIX="${1:-}"
 
 if [[ -z "$PREFIX" ]]; then
     echo "Uso: $0 <prefixo-do-teste>"
-    echo "Example: $0 teste"
+    echo "Exemplo: $0 teste"
     exit 1
 fi
 
