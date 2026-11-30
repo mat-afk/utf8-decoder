@@ -32,22 +32,35 @@ TAM_NOME        equ 256             ; tamanho dos buffers de nome de arquivo
 global _start
 
 section .data
-msg_entrada:    db "Digite o nome do arquivo de entrada (junto com o caminho relativo. Exemplo: tests/in/[nome do arquivo]): ", 0
-msg_saida:      db "Digite o nome do arquivo de saida: ", 0
-msg_erro_nome:  db "Erro: nome de arquivo invalido.", 10, 0
-msg_erro_abrir: db "Erro: nao foi possivel abrir o arquivo.", 10, 0
+msg_entrada:             db "Digite o nome do arquivo de entrada (junto com o caminho relativo. Exemplo: tests/in/[nome do arquivo]): ", 0
+msg_saida:               db "Digite o nome do arquivo de saida: ", 0
+msg_erro_nome:           db "Erro: nome de arquivo invalido.", 10, 0
+msg_erro_abrir_entrada:  db "Erro: nao foi possivel abrir o arquivo de entrada.", 10, 0
+msg_erro_abrir_saida:    db "Erro: nao foi possivel abrir o arquivo de saida.", 10, 0
+msg_erro_leitura:        db "Erro: falha ao ler o arquivo de entrada.", 10, 0
+msg_erro_decodificar:    db "Erro: falha ao ler ou decodificar o arquivo de entrada.", 10, 0
+msg_erro_escrita:        db "Erro: falha ao gravar o arquivo de saida.", 10, 0
+msg_erro_fechar_entrada: db "Erro: falha ao fechar o arquivo de entrada.", 10, 0
+msg_erro_fechar_saida:   db "Erro: falha ao fechar o arquivo de saida.", 10, 0
 
 section .bss
 nome_entrada:   resb TAM_NOME       ; nome do arquivo de entrada
 nome_saida:     resb TAM_NOME       ; nome do arquivo de saída
-fd_entrada:     resq 1              ; descritor do arquivo de entrada
-fd_saida:       resq 1              ; descritor do arquivo de saída
+fd_entrada:     resq 1              ; descritor do arquivo de entrada (-1 = não aberto)
+fd_saida:       resq 1              ; descritor do arquivo de saída (-1 = não aberto)
+status_saida:   resq 1              ; 0 = sucesso; 1 = erro
 byte_lido:      resq 1              ; último byte lido (cabe 1 byte; o resto é folga)
 buffer_hex:     resb 16             ; "0x" + até 6 dígitos + LF + NUL cabem em 10 bytes
 
 section .text
 
 _start:
+    ; Descritores negativos indicam que ainda não há arquivo para fechar.
+    mov rax, -1
+    mov [fd_entrada], rax
+    mov [fd_saida], rax
+    mov qword [status_saida], 0
+
     ; 1. Mostra a mensagem e lê o nome do arquivo de entrada
     mov rax, msg_entrada
     push rax
@@ -86,7 +99,7 @@ _start:
     call abre_arquivo
     add rsp, 16
     test rax, rax
-    js .erro_abrir
+    js .erro_abrir_entrada
     mov [fd_entrada], rax
 
     ; 4. Cria ou sobrescreve o arquivo de saída
@@ -108,8 +121,11 @@ _start:
     push qword [fd_entrada]         ; descritor_arquivo
     call le_byte_arquivo
     add rsp, 16
+    test rax, rax
+    js .erro_leitura                ; RAX < 0: sys_read falhou
+    jz .fim_arquivo                 ; RAX = 0: único encerramento normal
     cmp rax, 1
-    jne .fim_arquivo                ; 0 = fim do arquivo (ou erro de leitura)
+    jne .erro_leitura               ; a função solicitou exatamente um byte
 
     ; 6-8. Identifica o tamanho da sequência e reconstrói o code point
     push qword [fd_entrada]         ; descritor_arquivo (2º parâmetro)
@@ -117,7 +133,7 @@ _start:
     call decodifica_utf8
     add rsp, 16
     test rax, rax
-    js .fim_arquivo                 ; -1 = erro ao ler bytes de continuação
+    js .erro_decodificacao          ; erro de leitura ou sequência incompleta
 
     ; 9. Converte o code point para hexadecimal (com 0x, LF e NUL)
     mov rcx, buffer_hex
@@ -132,44 +148,82 @@ _start:
     push qword [fd_saida]           ; descritor_arquivo (1º parâmetro)
     call grava_string_arquivo
     add rsp, 16
+    test rax, rax
+    js .erro_escrita                ; inclusive escrita parcial seguida de erro
 
     ; 11. Repete até o fim do arquivo
     jmp .proximo_caractere
 
 .fim_arquivo:
-    ; 12. Fecha os arquivos e encerra
-    push qword [fd_saida]
-    call fecha_arquivo
-    add rsp, 8
-
-    push qword [fd_entrada]
-    call fecha_arquivo
-    add rsp, 8
-
-    xor edi, edi                    ; código de saída 0
-    jmp .sair
+    ; Somente EOF chega aqui sem ter configurado um erro anteriormente.
+    mov qword [status_saida], 0
+    jmp .fechar_saida
 
 .erro_nome:
     mov rax, msg_erro_nome
+    jmp .reportar_erro
+
+.erro_abrir_entrada:
+    mov rax, msg_erro_abrir_entrada
+    jmp .reportar_erro
+
+.erro_abrir_saida:
+    mov rax, msg_erro_abrir_saida
+    jmp .reportar_erro
+
+.erro_leitura:
+    mov rax, msg_erro_leitura
+    jmp .reportar_erro
+
+.erro_decodificacao:
+    mov rax, msg_erro_decodificar
+    jmp .reportar_erro
+
+.erro_escrita:
+    mov rax, msg_erro_escrita
+
+.reportar_erro:
+    ; RAX aponta para a mensagem específica da falha.
     push rax
     call escreve_string
     add rsp, 8
-    mov edi, 1
-    jmp .sair
+    mov qword [status_saida], 1
 
-.erro_abrir_saida:
-    ; O arquivo de entrada já estava aberto: fecha antes de sair
+.fechar_saida:
+    ; 12. Fecha somente os descritores que chegaram a ser abertos.
+    cmp qword [fd_saida], 0
+    jl .fechar_entrada
+
+    push qword [fd_saida]
+    call fecha_arquivo
+    add rsp, 8
+    test rax, rax
+    jns .fechar_entrada
+
+    ; Uma falha ao fechar a saída também pode indicar perda de dados.
+    mov qword [status_saida], 1
+    mov rax, msg_erro_fechar_saida
+    push rax
+    call escreve_string
+    add rsp, 8
+
+.fechar_entrada:
+    cmp qword [fd_entrada], 0
+    jl .sair
+
     push qword [fd_entrada]
     call fecha_arquivo
     add rsp, 8
+    test rax, rax
+    jns .sair
 
-.erro_abrir:
-    mov rax, msg_erro_abrir
+    mov qword [status_saida], 1
+    mov rax, msg_erro_fechar_entrada
     push rax
     call escreve_string
     add rsp, 8
-    mov edi, 1
 
 .sair:
+    mov rdi, [status_saida]         ; 0 somente se todo o fluxo foi concluído
     mov rax, SYS_EXIT
     syscall
