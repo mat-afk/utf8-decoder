@@ -13,19 +13,19 @@ PROGRAM="$ROOT_DIR/build/tarefa3"
 PREFIX="${1:-}"
 
 if [[ -z "$PREFIX" ]]; then
-    echo "Usage: $0 <test-prefix>"
+    echo "Uso: $0 <prefixo-do-teste>"
     echo "Example: $0 teste"
     exit 1
 fi
 
 if [[ ! -x "$PROGRAM" ]]; then
-    echo "Error: executable not found: $PROGRAM"
-    echo "Run 'make' first."
+    echo "Erro: executável não encontrado: $PROGRAM"
+    echo "Rode 'make' primeiro."
     exit 1
 fi
 
 if [[ ! -d "$INPUT_DIR" || ! -d "$EXPECTED_DIR" ]]; then
-    echo "Error: test directories not found."
+    echo "Erro: diretório de testes não encontrado."
     exit 1
 fi
 
@@ -44,14 +44,14 @@ for input in "$INPUT_DIR"/"$PREFIX"*.txt; do
     output="$OUTPUT_DIR/${filename}.txt"
 
     if [[ ! -f "$expected" ]]; then
-        echo "[SKIP] $filename: expected output not found."
+        echo "[SKIP] $filename: saída esperada não encontrada."
         continue
     fi
 
     total=$((total + 1))
 
     echo "----------------------------------------"
-    echo "Testing: $filename"
+    echo "Testando: $filename"
 
     "$PROGRAM" < <(printf '%s\n%s\n' "$input" "$output")
 
